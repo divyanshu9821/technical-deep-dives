@@ -1,0 +1,39 @@
+port: 7100
+
+rtc:
+  tcp_port: 6101
+  port_range_start: 50001
+  port_range_end: 60000
+  use_external_ip: false
+  node_ip: "" # public ip of the server
+
+webhook:
+    api_key: api_key_for_livekit_server
+    urls: 
+      - "http://192.168.1.70:12000/livekit/webhook" # Your Dev Machine
+      - "http://192.168.1.70:10000/livekit/webhook" # Another Dev Machine
+      - "https://localhost:6047/livekit/webhook"
+
+keys:
+  api_key_for_livekit_server: api_secret_for_livekit_to_sign_the_token
+
+logging:
+  level: info
+
+turn:
+  enabled: true
+  domain: "" # domain parked to the public ip of the server
+
+  # Your specialized UDP port for fast relay
+  udp_port: 50000
+
+  # Your existing TCP-allowed port for secure relay
+  tls_port: 6102
+
+  # Point to your certs (use double backslashes for Windows)
+  cert_file: "D:\\livekit\\public_certificate.cert"
+  key_file: "D:\\livekit\\private_key.pem"
+
+  # The rest of the range for the actual data relaying
+  relay_range_start: 50001
+  relay_range_end: 60000

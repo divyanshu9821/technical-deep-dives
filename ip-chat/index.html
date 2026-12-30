@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bakloli</title>
+    <style>
+        * {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .script-outer-div {
+            display: flex;
+            padding: 2px;
+        }
+
+        .script-mid-div {
+            display: flex;
+            flex-direction: column;
+            max-width: 50%;
+        }
+
+        .script-ip-div {
+            font-size: 12px;
+            color: lightgray;
+        }
+
+        .script-text-div {
+            padding: 3px;
+            width: 100%;
+            border: 1px solid lightgray;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div style="display: flex; flex-direction: column; height: 100vh; align-items: center;">
+        <div style="display: flex; gap: 5px; padding: 10px;">
+            <div id="sender-ip"></div>
+
+            <div id="recipient-ip-container">
+                <input type="text" id="input-recipient-ip" style="padding-inline: 2px;"
+                    placeholder="Enter Recipient IP">
+                <button id="button-set-recipient-ip" style="padding-inline: 2px;">next</button>
+            </div>
+        </div>
+
+        <div id="chat-container"
+            style="width: 300px; border: 1px solid; display: none; flex-direction: column; flex: 1; overflow: hidden;">
+            <div id="chats" style="flex: 1; display: flex; overflow: auto; flex-direction: column; gap: 5px;">
+            </div>
+            <div style="width: 100%; display: flex; gap: 2px; padding: 2px;">
+                <input type="text" id="input-message" style="flex: 1;">
+                <button id="button-send-message">send</button>
+            </div>
+        </div>
+
+    </div>
+
+
+    <script src="socket.io/socket.io.js"></script>
+
+    <script>
+
+        let canNotify = false;
+
+        Notification.requestPermission().then(permission => {
+            if (permission == 'granted') {
+                canNotify = true;
+            }
+        })
+
+        let recipientIP = null;
+
+        const socket = io();
+
+
+
+
+        function generateInnerDiv(text, className) {
+            const div = document.createElement('div')
+            div.textContent = text
+            div.classList.add(className)
+            return div;
+        }
+
+
+
+
+        function generateMidDiv(divs) {
+            const div = document.createElement('div')
+            div.classList.add('script-mid-div')
+            divs.forEach(el => div.append(el))
+            return div
+        }
+
+
+
+
+
+        function renderChatDiv(text, isRightAlign = true, ip) {
+
+            const outerDiv = document.createElement('div');
+
+            const innerDivs = [];
+
+            if (!isRightAlign && ip) innerDivs.push(generateInnerDiv(ip, 'script-ip-div'))
+
+            innerDivs.push(generateInnerDiv(text, 'script-text-div'))
+
+            outerDiv.append(generateMidDiv(innerDivs))
+
+            outerDiv.classList.add('script-outer-div')
+
+            outerDiv.style.justifyContent = isRightAlign ? 'end' : 'start'
+
+            const chatsDiv = document.getElementById('chats')
+
+            chatsDiv.append(outerDiv)
+
+            chatsDiv.scrollTo({
+                top: chatsDiv.scrollHeight,
+                behavior: "smooth"
+            })
+        }
+
+
+
+
+        function sendMessage(e) {
+            if (e.type == 'keydown' && e.key != 'Enter') return;
+            const inputTag = document.getElementById('input-message')
+            const message = inputTag.value;
+            inputTag.value = '';
+
+            if (message == '') return
+
+            socket.emit('message', { recipientIP, message })
+        }
+
+
+
+
+
+        function setRecipientIP() {
+            recipientIP = document.getElementById('input-recipient-ip').value
+
+            if (!recipientIP) return alert('Please provide recipient IP');
+
+            document
+                .getElementById('button-send-message')
+                .addEventListener('click', sendMessage)
+
+            document
+                .getElementById('input-message')
+                .addEventListener('keydown', sendMessage)
+
+            document
+                .getElementById('recipient-ip-container')
+                .remove()
+
+            document
+                .getElementById('chat-container')
+                .style.display = 'flex'
+        }
+
+
+
+
+        socket.on('init', (data) => {
+            document.getElementById('sender-ip').textContent = `Your IP - ${data.ip}`
+
+            document
+                .getElementById('button-set-recipient-ip')
+                .addEventListener('click', setRecipientIP)
+        })
+
+
+
+        socket.on('message', (data) => {
+            if (canNotify) {
+                new Notification("you have a new message")
+            }
+            renderChatDiv(data.message, data.alignRight, data.ip)
+        })
+
+
+
+    </script>
+
+</body>
+
+</html>

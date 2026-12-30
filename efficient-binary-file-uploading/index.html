@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+    <input type="file" id="fileInput" />
+    <button onclick="startUpload()">Upload</button>
+
+    <script>
+        async function startUpload() {
+            const file = document.getElementById("fileInput").files[0];
+            if (!file) return alert("Select a file");
+
+            // Step 1: Create upload session
+            const res = await fetch("http://localhost:9090/create-upload", { method: "POST" });
+            const { uploadId, chunkSize } = await res.json();
+
+            const totalChunks = Math.ceil(file.size / chunkSize);
+
+            // Step 2: Upload chunks
+            for (let i = 0; i < totalChunks; i++) {
+                const start = i * chunkSize;
+                const end = Math.min(start + chunkSize, file.size);
+                const chunk = file.slice(start, end);
+
+                const formData = new FormData();
+                formData.append("chunk", chunk);
+                formData.append("uploadid", uploadId);
+                formData.append("index", i);
+
+                await fetch("http://localhost:9090/upload-chunk", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                console.log(`Uploaded chunk ${i + 1}/${totalChunks}`);
+            }
+
+            // Step 3: Assemble
+            await fetch("http://localhost:9090/assemble", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ uploadid: uploadId, totalChunks, filename: file.name }),
+            });
+
+            alert("Upload complete!");
+        }
+    </script>
+</body>
+
+</html>
